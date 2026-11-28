@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
-import type { DataFormatId, FilePreviewResult } from '@dpuse/dpuse-shared';
+import { constructTextDecoder } from '@dpuse/dpuse-shared';
+import type { DataFormatId, FilePreviewResult, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import config from '~/config.json';
@@ -20,7 +21,36 @@ interface PreviewArguments {
     url?: string;
 }
 
+// ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The shared decoder runs as it is, but can be told what to return, because the decoder tool it loads for an encoding
+// the browser cannot read comes from the network.
+vi.mock('@dpuse/dpuse-shared', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@dpuse/dpuse-shared')>();
+    return { ...original, constructTextDecoder: vi.fn(original.constructTextDecoder) };
+});
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Only read by 'loadTool', which these tests never reach.
+const TOOL_CONFIGS: ToolConfig[] = [
+    {
+        description: {},
+        firstCreatedAt: null,
+        icon: null,
+        iconDark: null,
+        id: 'dpuse-tool-iconv-lite-decoder',
+        label: {},
+        lastUpdatedAt: null,
+        status: null,
+        statusId: null,
+        typeId: 'tool',
+        vendorAccountURL: null,
+        vendorDocumentationURL: null,
+        vendorHomeURL: null,
+        version: '1.0.0'
+    }
+];
 
 const URL_PREFIX = 'https://sample-data-eu.dpuse.app/fileStore';
 const CSV_URL = `${URL_PREFIX}/people.csv`;
@@ -656,10 +686,24 @@ describe('Tool', () => {
             expect(preview.encodingCandidates?.map(({ id }) => id)).toContain('macroman');
         });
 
+        it('decodes an encoding chosen that the browser cannot decode with the shared decoder, handing it the tool configs', async () => {
+            stubFetchBytes(new Uint8Array([...new TextEncoder().encode('name,city\nJ'), 0x81, ...new TextEncoder().encode('rgen,M'), 0x81, ...new TextEncoder().encode('nchen\n')]));
+            // Stands in for the decoder tool's 'cp850' decoder, in which 0x81 is 'ü'.
+            const decode = (input?: Uint8Array): string => Array.from(input ?? [], (byte) => (byte === 0x81 ? 'ü' : String.fromCodePoint(byte))).join('');
+            vi.mocked(constructTextDecoder).mockResolvedValueOnce({ decode, encoding: 'cp850' });
+
+            const preview = await previewFile({ encodingId: 'cp850' });
+
+            expect(constructTextDecoder).toHaveBeenLastCalledWith('cp850', TOOL_CONFIGS);
+            expect(preview.decodedEncodingId).toBe('cp850');
+            expect(preview.text).toBe('name,city\nJürgen,München');
+            expect(preview.replacementCharacterCount).toBe(0);
+        });
+
         it('decodes as UTF-8 when the encoding chosen cannot be decoded', async () => {
             stubFetchBytes('name,age\nAda,36\n');
 
-            const preview = await previewFile({ encodingId: 'maclatin2' });
+            const preview = await previewFile({ encodingId: 'cp500' });
 
             expect(preview.decodedEncodingId).toBe('utf-8');
             expect(preview.encodingSourceId).toBe('asciiAssumption');
@@ -701,7 +745,7 @@ describe('Tool', () => {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function previewFile({ chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
-    return new Tool().previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId);
+    return new Tool(TOOL_CONFIGS).previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId);
 }
 
 // Answers as the file store does for the start of a larger file: a partial range of a whole file 100 bytes longer. A

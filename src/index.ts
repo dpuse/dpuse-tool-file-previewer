@@ -3,7 +3,7 @@ import { fileTypeFromBuffer, type FileTypeResult } from 'file-type';
 
 // ── DPUse Framework
 import { buildFetchError, extractExtensionFromPath } from '@dpuse/dpuse-shared';
-import type { DataFormatId, DataFormatSourceId, EncodingSourceId, FilePreviewerInterface, FilePreviewResult } from '@dpuse/dpuse-shared';
+import type { DataFormatId, DataFormatSourceId, EncodingSourceId, FilePreviewerInterface, FilePreviewResult, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { decodeBytesAsCharacters, type DecodedText, decodeFileBytes, type DecodingEncoding } from '@/encoding';
@@ -33,20 +33,26 @@ const MARKDOWN_EXTENSIONS = new Set(['markdown', 'md']);
 // ── Tools ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class Tool implements FilePreviewerInterface {
+    private readonly toolConfigs;
+
+    constructor(toolConfigs: ToolConfig[]) {
+        this.toolConfigs = toolConfigs;
+    }
+
     async previewFile(url: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string): Promise<FilePreviewResult> {
         const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(new URL(url).pathname)?.toLowerCase());
         const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
         const response = await fetch(encodeURI(url), { headers: { Range: `bytes=0-${String(requestedByteCount - 1)}` }, signal }); // Range ends are inclusive.
         if (response.status === 416) {
             // An empty file has no bytes to send, so the server replies with 416 'Range Not Satisfiable'.
-            return previewFileBytes(new Uint8Array(0), markdownSourceId, true);
+            return previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs);
         }
 
         if (!response.ok) throw await buildFetchError(response, `Failed to fetch '${url}' file.`, 'dpuse-tool-file-previewer.Tool.previewFile');
 
         const { fileBytes, isCutShort } = await readResponseBytes(response, requestedByteCount);
         const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, requestedByteCount);
-        return previewFileBytes(fileBytes, markdownSourceId, isComplete, encodingId);
+        return previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, encodingId);
     }
 }
 
@@ -81,6 +87,7 @@ async function previewFileBytes(
     fileBytes: Uint8Array,
     markdownSourceId: DataFormatSourceId | undefined,
     isComplete: boolean,
+    toolConfigs: ToolConfig[],
     chosenEncodingId?: string
 ): Promise<FilePreviewResult> {
     if (fileBytes.length === 0) {
@@ -101,11 +108,11 @@ async function previewFileBytes(
     }
 
     const fileTypeConfig = await fileTypeFromBuffer(fileBytes);
-    if (fileTypeConfig != null) return previewDetectedFileType(fileBytes, fileTypeConfig, isComplete, chosenEncodingId);
+    if (fileTypeConfig != null) return previewDetectedFileType(fileBytes, fileTypeConfig, isComplete, toolConfigs, chosenEncodingId);
 
     // 'file-type' did not recognise the file, so it is treated as text.
     const detectedEncoding = detectTextEncoding(fileBytes, isComplete);
-    const decodedText = decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete);
+    const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs);
     return {
         bytes: fileBytes,
         ...determineTextDataFormat(decodedText.text, markdownSourceId),
@@ -119,12 +126,18 @@ async function previewFileBytes(
 
 // Builds the preview for a file that 'file-type' recognised. XML is text and names its own encoding. The other types
 // are binary, so their bytes are shown one character per byte, with no encoding, even if the user chose one.
-function previewDetectedFileType(fileBytes: Uint8Array, fileTypeConfig: FileTypeResult, isComplete: boolean, chosenEncodingId: string | undefined): FilePreviewResult {
+async function previewDetectedFileType(
+    fileBytes: Uint8Array,
+    fileTypeConfig: FileTypeResult,
+    isComplete: boolean,
+    toolConfigs: ToolConfig[],
+    chosenEncodingId: string | undefined
+): Promise<FilePreviewResult> {
     const dataFormatId = Object.hasOwn(FILE_TYPE_TO_DATA_FORMAT_MAP, fileTypeConfig.ext) ? FILE_TYPE_TO_DATA_FORMAT_MAP[fileTypeConfig.ext] : undefined;
     const dataFormat = { dataFormatId, dataFormatSourceId: dataFormatId == null ? undefined : ('fileContent' as const) };
     if (fileTypeConfig.ext === 'xml') {
         const detectedEncoding = detectXMLEncoding(fileBytes);
-        const decodedText = decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete);
+        const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs);
         return {
             bytes: fileBytes,
             ...dataFormat,

@@ -2,8 +2,8 @@
 import { detectAll } from 'jschardet';
 
 // ── DPUse Framework
-import { ENCODING_TYPE_CONFIG_MAP, isEncodingTypeId, resolveDecoderId } from '@dpuse/dpuse-shared';
-import type { EncodingDetectionConfig, EncodingSourceId } from '@dpuse/dpuse-shared';
+import { constructTextDecoder, ENCODING_TYPE_CONFIG_MAP, isEncodingTypeId, resolveDecoderId } from '@dpuse/dpuse-shared';
+import type { EncodingDetectionConfig, EncodingSourceId, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -39,8 +39,9 @@ const XML_DECLARATION_ENCODING_PATTERN = /^<\?xml\s[^?]*?\bencoding\s*=\s*(["'])
 // Works out the encoding of a text file, and lists every candidate, best first. A byte order mark is certain. Text that
 // is all ASCII gives no evidence, because other characters may come later in the file, so no candidates are listed and
 // UTF-8 is assumed. Text that is valid UTF-8 and has other characters is almost certainly UTF-8. Only the rest goes to
-// jschardet. jschardet reports many encodings that the browser cannot decode, so the first candidate that the browser
-// can decode is used.
+// jschardet. Its confidence levels for single-byte code pages are often near ties, and the browser's encodings are the
+// common ones, so the first candidate the browser can decode is used. One only the decoder tool decodes, such as
+// 'cp850', is used only when the user chooses it.
 export function detectTextEncoding(fileBytes: Uint8Array, isComplete: boolean): EncodingDetection & { candidates: EncodingDetectionConfig[] } {
     const byteOrderMarkEncoding = determineByteOrderMarkEncoding(fileBytes);
     if (byteOrderMarkEncoding != null) return { candidates: [byteOrderMarkEncoding], encoding: byteOrderMarkEncoding, sourceId: 'byteOrderMark' };
@@ -51,7 +52,7 @@ export function detectTextEncoding(fileBytes: Uint8Array, isComplete: boolean): 
     }
 
     const candidates = listDetectedEncodings(fileBytes);
-    const decodableEncoding = candidates.find(({ id }) => isEncodingDecodable(id));
+    const decodableEncoding = candidates.find(({ id }) => ENCODING_TYPE_CONFIG_MAP[id].textDecoderId != null);
     return decodableEncoding == null ? { candidates, encoding: FALLBACK_ENCODING, sourceId: 'fallback' } : { candidates, encoding: decodableEncoding, sourceId: 'detection' };
 }
 
@@ -68,18 +69,16 @@ export function detectXMLEncoding(fileBytes: Uint8Array): EncodingDetection {
         : { encoding: { confidenceLevel: 1, id: declaredEncodingId }, sourceId: 'xmlDeclaration' };
 }
 
-// TODO: Decode the 43 encodings jschardet detects that 'TextDecoder' cannot. iconv-lite decodes 31 of them but adds
-// about 200 KB gzipped. Lookup tables built from its data would cost an estimated 10–20 KB. Low priority: these
-// encodings are rare, and Power Query and Google Sheets do not decode them either.
-
-// Decodes a file's bytes to text, using UTF-8 when the browser cannot decode the encoding asked for. A preview cut short
-// drops its unfinished last line. The line is found in the decoded text, not the bytes, because a UTF-16 line break is
-// two bytes. Streaming holds back a character cut in two at the end. The browser puts a '�' in place of every byte
-// that the encoding cannot read, so counting them shows how badly the encoding fits the text.
-export function decodeFileBytes(fileBytes: Uint8Array, encoding: DecodingEncoding, isComplete: boolean): DecodedText {
+// Decodes a file's bytes to text, using UTF-8 when the encoding asked for cannot be decoded. A preview cut short drops
+// its unfinished last line. The line is found in the decoded text, not the bytes, because a UTF-16 line break is two
+// bytes. Streaming holds back a character cut in two at the end. The decoder puts a '�' in place of every byte that the
+// encoding cannot read, so counting them shows how badly the encoding fits the text. The tool configs are for loading the
+// decoder tool, which reads an encoding the browser cannot.
+export async function decodeFileBytes(fileBytes: Uint8Array, encoding: DecodingEncoding, isComplete: boolean, toolConfigs: ToolConfig[]): Promise<DecodedText> {
     const isFallback = !isEncodingDecodable(encoding.id);
     const decodingEncoding = isFallback ? FALLBACK_ENCODING : encoding;
-    const decodedText = new TextDecoder(resolveDecoderId(decodingEncoding.id)).decode(fileBytes, { stream: !isComplete });
+    const decoder = await constructTextDecoder(decodingEncoding.id, toolConfigs);
+    const decodedText = decoder.decode(fileBytes, { stream: !isComplete });
     const text = isComplete ? decodedText : dropPartialLastLine(decodedText);
     return { encoding: decodingEncoding, replacementCharacterCount: countReplacementCharacters(text), text };
 }
@@ -121,10 +120,13 @@ function listDetectedEncodings(fileBytes: Uint8Array): EncodingDetectionConfig[]
     return candidates;
 }
 
-// The encoding table says which encodings it knows the browser can decode. Only a name it does not know, such as one an
-// XML declaration names, is tried on the browser's 'TextDecoder'.
+// The encoding table says which encodings it knows the browser or the decoder tool can decode. Only a name it does not know,
+// such as one an XML declaration names, is tried on the browser's 'TextDecoder'.
 function isEncodingDecodable(encodingId: string): boolean {
-    if (isEncodingTypeId(encodingId)) return ENCODING_TYPE_CONFIG_MAP[encodingId].textDecoderId != null;
+    if (isEncodingTypeId(encodingId)) {
+        const { iconvLiteDecoderId, textDecoderId } = ENCODING_TYPE_CONFIG_MAP[encodingId];
+        return textDecoderId != null || iconvLiteDecoderId != null;
+    }
     try {
         new TextDecoder(resolveDecoderId(encodingId));
         return true;
