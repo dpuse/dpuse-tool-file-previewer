@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-file-previewer",
-    "version": "1.0.138",
+    "version": "1.0.139",
     "private": false,
     "description": "A library that wraps file-type and jschardet to identify a file's format and encoding from its first bytes, and return a decoded sample of its text.",
     "license": "MIT",
@@ -62,13 +62,13 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.256",
+        "@dpuse/dpuse-shared": "^1.0.257",
         "file-type": "^22.3.0",
         "jschardet": "^4.1.0"
     },
     "devDependencies": {
         "@dpuse/dpuse-development": "^1.1.105",
-        "@dpuse/eslint-config-dpuse": "^1.1.108",
+        "@dpuse/eslint-config-dpuse": "^1.1.110",
         "@types/node": "^26.6.11",
         "@types/trusted-types": "^2.0.7",
         "@vitest/coverage-v8": "^5.1.2",

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.137",
+  "version": "1.0.138",
   "name": "@dpuse/dpuse-tool-file-previewer",
   "dependencies": {
     "@dpuse/dpuse-development": {
@@ -125,7 +125,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.256"
+          "version": "1.0.257"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -201,8 +201,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.256",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.256.tgz",
+      "version": "1.0.257",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.257.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -214,8 +214,8 @@
       }
     },
     "@dpuse/eslint-config-dpuse": {
-      "version": "1.1.108",
-      "resolved": "https://registry.npmjs.org/@dpuse/eslint-config-dpuse/-/eslint-config-dpuse-1.1.108.tgz",
+      "version": "1.1.110",
+      "resolved": "https://registry.npmjs.org/@dpuse/eslint-config-dpuse/-/eslint-config-dpuse-1.1.110.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint-community/eslint-plugin-eslint-comments": {
@@ -247,8 +247,8 @@
           }
         },
         "eslint-config-prettier": {
-          "version": "10.1.8",
-          "resolved": "https://registry.npmjs.org/eslint-config-prettier/-/eslint-config-prettier-10.1.8.tgz",
+          "version": "10.1.9",
+          "resolved": "https://registry.npmjs.org/eslint-config-prettier/-/eslint-config-prettier-10.1.9.tgz",
           "overridden": false,
           "dependencies": {
             "eslint": {
@@ -444,26 +444,26 @@
           }
         },
         "eslint-plugin-n": {
-          "version": "18.5.0",
-          "resolved": "https://registry.npmjs.org/eslint-plugin-n/-/eslint-plugin-n-18.5.0.tgz",
+          "version": "18.6.0",
+          "resolved": "https://registry.npmjs.org/eslint-plugin-n/-/eslint-plugin-n-18.6.0.tgz",
           "overridden": false,
           "dependencies": {
             "@eslint-community/eslint-utils": {
               "version": "4.10.1"
             },
             "enhanced-resolve": {
-              "version": "5.26.0",
-              "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.26.0.tgz",
+              "version": "5.27.0",
+              "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.0.tgz",
               "overridden": false,
               "dependencies": {
                 "graceful-fs": {
-                  "version": "4.2.11",
-                  "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+                  "version": "4.2.12",
+                  "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.12.tgz",
                   "overridden": false
                 },
                 "tapable": {
-                  "version": "2.3.3",
-                  "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.3.tgz",
+                  "version": "2.3.4",
+                  "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.4.tgz",
                   "overridden": false
                 }
               }
@@ -524,8 +524,8 @@
               "overridden": false,
               "dependencies": {
                 "argparse": {
-                  "version": "3.0.3",
-                  "resolved": "https://registry.npmjs.org/argparse/-/argparse-3.0.3.tgz",
+                  "version": "3.0.4",
+                  "resolved": "https://registry.npmjs.org/argparse/-/argparse-3.0.4.tgz",
                   "overridden": false
                 }
               }

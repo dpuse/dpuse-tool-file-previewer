@@ -2,8 +2,8 @@
 import { detectAll } from 'jschardet';
 
 // ── DPUse Framework
+import { ENCODING_TYPE_CONFIG_MAP, isEncodingTypeId, resolveDecoderId } from '@dpuse/dpuse-shared';
 import type { EncodingDetectionConfig, EncodingSourceId } from '@dpuse/dpuse-shared';
-import { isEncodingTypeId, resolveDecoderId } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -121,7 +121,10 @@ function listDetectedEncodings(fileBytes: Uint8Array): EncodingDetectionConfig[]
     return candidates;
 }
 
+// The encoding table says which encodings it knows the browser can decode. Only a name it does not know, such as one an
+// XML declaration names, is tried on the browser's 'TextDecoder'.
 function isEncodingDecodable(encodingId: string): boolean {
+    if (isEncodingTypeId(encodingId)) return ENCODING_TYPE_CONFIG_MAP[encodingId].textDecoderId != null;
     try {
         new TextDecoder(resolveDecoderId(encodingId));
         return true;
