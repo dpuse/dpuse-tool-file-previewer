@@ -6,13 +6,12 @@
         "path": "node_modules/@borewit/text-codec",
         "licenseFile": "downloads/@borewit/text-codec@0.2.3-LICENSE.txt"
     },
-    "@dpuse/dpuse-shared@1.0.211": {
+    "@dpuse/dpuse-shared@1.0.256": {
         "licenses": "MIT",
         "repository": "https://github.com/dpuse/dpuse-shared",
         "publisher": "Jonathan Terrell",
-        "email": "terrell.jm@gmail.com",
         "path": "node_modules/@dpuse/dpuse-shared",
-        "licenseFile": "downloads/@dpuse/dpuse-shared@1.0.211-LICENSE.txt"
+        "licenseFile": "downloads/@dpuse/dpuse-shared@1.0.256-LICENSE.txt"
     },
     "@tokenizer/inflate@0.6.0": {
         "licenses": "MIT",
@@ -32,7 +31,6 @@
         "licenses": "MIT",
         "repository": "https://github.com/sindresorhus/file-type",
         "publisher": "Sindre Sorhus",
-        "email": "sindresorhus@gmail.com",
         "path": "node_modules/file-type",
         "licenseFile": "downloads/file-type@22.3.0-LICENSE.txt"
     },
@@ -67,7 +65,6 @@
         "licenses": "MIT",
         "repository": "https://github.com/sindresorhus/uint8array-extras",
         "publisher": "Sindre Sorhus",
-        "email": "sindresorhus@gmail.com",
         "path": "node_modules/uint8array-extras",
         "licenseFile": "downloads/uint8array-extras@1.6.0-LICENSE.txt"
     },

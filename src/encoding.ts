@@ -28,6 +28,9 @@ export interface DecodedText {
 
 const FALLBACK_ENCODING: EncodingDetectionConfig = { id: 'utf-8', confidenceLevel: undefined };
 
+// A candidate less sure than half a percent would show as 0%, which says there is no evidence for it, so it is not listed.
+const MINIMUM_CANDIDATE_CONFIDENCE_LEVEL = 0.005;
+
 // The encoding named in an XML declaration, which is always at the start of the file.
 const XML_DECLARATION_ENCODING_PATTERN = /^<\?xml\s[^?]*?\bencoding\s*=\s*(["'])([A-Za-z][\w.:-]*)\1/;
 
@@ -105,13 +108,15 @@ function isValidUTF8(fileBytes: Uint8Array, isComplete: boolean): boolean {
     }
 }
 
-// Every encoding jschardet detects that is a DPUse encoding id, best first.
+// Every encoding jschardet detects that is a DPUse encoding id, best first. jschardet is asked for every encoding it
+// considered, and the ones whose confidence would show as 0% are left out.
 function listDetectedEncodings(fileBytes: Uint8Array): EncodingDetectionConfig[] {
     const candidates: EncodingDetectionConfig[] = [];
     const detections = detectAll(fileBytes, { minimumThreshold: 0 });
     for (const { confidence, encoding } of detections) {
         const encodingId = encoding?.toLowerCase(); // jschardet mixes cases, e.g. 'Windows-1251'; encoding ids are lower case.
-        if (encodingId != null && isEncodingTypeId(encodingId)) candidates.push({ confidenceLevel: confidence, id: encodingId });
+        if (encodingId == null || confidence < MINIMUM_CANDIDATE_CONFIDENCE_LEVEL || !isEncodingTypeId(encodingId)) continue;
+        candidates.push({ confidenceLevel: confidence, id: encodingId });
     }
     return candidates;
 }

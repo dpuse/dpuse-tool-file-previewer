@@ -364,13 +364,14 @@ describe('Tool', () => {
             expect(preview.encodingConfidenceLevel).toBe(preview.encodingCandidates?.[0]?.confidenceLevel);
         });
 
-        it('lists every candidate jschardet detects, best first, however low its confidence', async () => {
+        it('lists every candidate jschardet detects, best first, down to the lowest confidence that shows as 1%', async () => {
             stubFetchBytes(encodeMacRomanCSV());
 
             const preview = await previewFile();
             const confidenceLevels = preview.encodingCandidates?.map(({ confidenceLevel = 0 }) => confidenceLevel) ?? [];
 
-            expect(confidenceLevels.length).toBeGreaterThan(10);
+            expect(confidenceLevels.length).toBeGreaterThan(1);
+            expect(confidenceLevels.every((confidenceLevel) => confidenceLevel >= 0.005)).toBe(true);
             expect(preview.encodingCandidates?.map(({ id }) => id)).toContain('macroman');
             expect(confidenceLevels).toEqual(confidenceLevels.toSorted((left, right) => right - left));
             expect(confidenceLevels.every((confidenceLevel) => confidenceLevel < 0.2)).toBe(true);

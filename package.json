@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-file-previewer",
-    "version": "1.0.137",
+    "version": "1.0.138",
     "private": false,
     "description": "A library that wraps file-type and jschardet to identify a file's format and encoding from its first bytes, and return a decoded sample of its text.",
     "license": "MIT",
@@ -24,7 +24,8 @@
         }
     },
     "files": [
-        "dist"
+        "dist",
+        "!dist/**/*.map"
     ],
     "engines": {
         "node": ">=24",
@@ -47,7 +48,7 @@
         "fsevents@2.3.3": true,
         "unrs-resolver@1.11.1": true,
         "esbuild@0.28.2": true,
-        "workerd@1.20261110.1": true
+        "workerd@1.20261127.1": true
     },
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
@@ -61,23 +62,23 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.211",
+        "@dpuse/dpuse-shared": "^1.0.256",
         "file-type": "^22.3.0",
         "jschardet": "^4.1.0"
     },
     "devDependencies": {
-        "@dpuse/dpuse-development": "^1.0.153",
-        "@dpuse/eslint-config-dpuse": "^1.0.150",
-        "@types/node": "^26.6.6",
+        "@dpuse/dpuse-development": "^1.1.105",
+        "@dpuse/eslint-config-dpuse": "^1.1.108",
+        "@types/node": "^26.6.11",
         "@types/trusted-types": "^2.0.7",
-        "@vitest/coverage-v8": "^5.1.0",
-        "eslint": "^10.14.0",
-        "prettier": "^3.10.0",
+        "@vitest/coverage-v8": "^5.1.2",
+        "eslint": "^10.16.0",
+        "prettier": "^3.10.1",
         "sonda": "^0.14.0",
         "typescript": "^6.0.3",
-        "vite": "^8.3.8",
+        "vite": "^8.4.0",
         "vite-plugin-dts": "^5.1.2",
-        "vitest": "^5.1.0",
-        "wrangler": "^4.160.1"
+        "vitest": "^5.1.2",
+        "wrangler": "^4.169.0"
     }
 }
