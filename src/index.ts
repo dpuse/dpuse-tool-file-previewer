@@ -10,6 +10,14 @@ import { decodeBytesAsCharacters, type DecodedText, decodeFileBytes, type Decodi
 import { detectTextEncoding, detectXMLEncoding, type EncodingDetection } from '@/encoding';
 import { isLikelyJSONFormat, isLikelyJSONLinesFormat } from '@/jsonDetection';
 
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The bytes last fetched from the start of a file, held so the file can be read again without another fetch.
+interface HeldPreview {
+    bytes: Uint8Array;
+    isComplete: boolean; // Whether 'bytes' is the whole file.
+}
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const DEFAULT_PREVIEW_CHUNK_SIZE = 65_536; // Large enough to show most markdown files in full and to give encoding detection a good sample.
@@ -30,6 +38,12 @@ const FILE_TYPE_TO_DATA_FORMAT_MAP: Record<string, DataFormatId> = {
 
 const MARKDOWN_EXTENSIONS = new Set(['markdown', 'md']);
 
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The last file fetched, by URL. Only ever one file, so the memory used stays at one preview's worth. Held by the module
+// and not by a 'Tool', because a new 'Tool' is made for every preview.
+const heldPreviewsByURL = new Map<string, HeldPreview>();
+
 // ── Tools ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class Tool implements FilePreviewerInterface {
@@ -39,12 +53,23 @@ export class Tool implements FilePreviewerInterface {
         this.toolConfigs = toolConfigs;
     }
 
-    async previewFile(url: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string): Promise<FilePreviewResult> {
+    // 'canReuseBytes' is for reading the same file again with another choice, such as a different encoding. The bytes held
+    // from the file's last fetch are then read in place of a new fetch. Without it the file is always fetched, so a first
+    // read or a retry sees the file as it is now.
+    async previewFile(url: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string, canReuseBytes = false): Promise<FilePreviewResult> {
         const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(new URL(url).pathname)?.toLowerCase());
         const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
+        const heldPreview = canReuseBytes ? findHeldPreview(url, requestedByteCount) : undefined;
+        if (heldPreview != null) {
+            signal.throwIfAborted();
+            return previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, encodingId);
+        }
+
+        heldPreviewsByURL.clear(); // Before the fetch, so a failed fetch leaves nothing out of date behind.
         const response = await fetch(encodeURI(url), { headers: { Range: `bytes=0-${String(requestedByteCount - 1)}` }, signal }); // Range ends are inclusive.
         if (response.status === 416) {
             // An empty file has no bytes to send, so the server replies with 416 'Range Not Satisfiable'.
+            holdPreview(url, new Uint8Array(0), true);
             return previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs);
         }
 
@@ -52,11 +77,28 @@ export class Tool implements FilePreviewerInterface {
 
         const { fileBytes, isCutShort } = await readResponseBytes(response, requestedByteCount);
         const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, requestedByteCount);
+        holdPreview(url, fileBytes, isComplete);
         return previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, encodingId);
     }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Holds a copy of the bytes, so nothing the caller does to its own bytes can change what the next read gets.
+function holdPreview(url: string, fileBytes: Uint8Array, isComplete: boolean): void {
+    heldPreviewsByURL.clear();
+    heldPreviewsByURL.set(url, { bytes: new Uint8Array(fileBytes), isComplete });
+}
+
+// The held bytes of this file, as a copy cut to the size asked for. Undefined when another file is held, or when more
+// bytes are asked for than are held and the file has more to give, so the caller fetches.
+function findHeldPreview(url: string, requestedByteCount: number): HeldPreview | undefined {
+    const heldPreview = heldPreviewsByURL.get(url);
+    if (heldPreview == null) return;
+    const heldByteCount = heldPreview.bytes.length;
+    if (!heldPreview.isComplete && heldByteCount < requestedByteCount) return;
+    return { bytes: heldPreview.bytes.slice(0, requestedByteCount), isComplete: heldPreview.isComplete && heldByteCount <= requestedByteCount };
+}
 
 // Reads the response body, but stops at the requested size, in case the server ignored the range and is sending the
 // whole file. It reads one chunk past the requested size, so that it can tell a file that is exactly the requested size

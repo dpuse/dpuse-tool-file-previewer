@@ -1,5 +1,5 @@
 {
-  "version": "1.0.139",
+  "version": "1.0.140",
   "name": "@dpuse/dpuse-tool-file-previewer",
   "dependencies": {
     "@dpuse/dpuse-development": {
@@ -2311,8 +2311,8 @@
       }
     },
     "wrangler": {
-      "version": "4.169.0",
-      "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.169.0.tgz",
+      "version": "4.169.1",
+      "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.169.1.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/kv-asset-handler": {
@@ -2335,8 +2335,8 @@
         },
         "@cloudflare/workers-types": {},
         "@cloudflare/workers-utils": {
-          "version": "0.58.0",
-          "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.58.0.tgz",
+          "version": "0.59.0",
+          "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.59.0.tgz",
           "overridden": false,
           "dependencies": {
             "@cspotcode/source-map-support": {
@@ -2667,8 +2667,8 @@
           "version": "2.3.3"
         },
         "miniflare": {
-          "version": "5.20261127.0-beta",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261127.0-beta.tgz",
+          "version": "5.20261127.1-beta",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261127.1-beta.tgz",
           "overridden": false,
           "dependencies": {
             "@cspotcode/source-map-support": {

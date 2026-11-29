@@ -14,6 +14,7 @@ import { Tool } from '@/index';
 
 // Named stand-ins for 'previewFile's positional parameters, so each test sets only what it is about.
 interface PreviewArguments {
+    canReuseBytes?: boolean; // The same file is being read again with another choice.
     chunkSize?: number;
     encodingId?: string; // An encoding the user chose.
     mimeType?: string;
@@ -205,6 +206,124 @@ describe('Tool', () => {
     });
 
     // A preview of a whole file keeps its last line. A preview cut short ends part-way through a line, which is dropped.
+    // The bytes of the last file fetched are held for every 'Tool', because the connector makes a new one for each preview.
+    describe('reading a file again', () => {
+        it('fetches the file again unless told its bytes can be reused', async () => {
+            const fetchMock = stubFetchBytes('a,b\n');
+
+            await previewFile();
+            await previewFile();
+
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+        });
+
+        it('decodes the bytes it holds with another encoding, without fetching again', async () => {
+            const fetchMock = stubFetchBytes(encodeSingleByte('Имя,Город\nАнна,Москва\n'), true);
+
+            const firstPreview = await previewFile({ encodingId: 'windows-1251' });
+            const secondPreview = await previewFile({ canReuseBytes: true, encodingId: 'windows-1252' });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(firstPreview.text).toBe('Имя,Город\nАнна,Москва\n');
+            expect(secondPreview.decodedEncodingId).toBe('windows-1252');
+            expect(secondPreview.text).toBe('Èìÿ,Ãîðîä\nÀííà,Ìîñêâà\n');
+            expect(secondPreview.bytes).toEqual(firstPreview.bytes);
+            expect(secondPreview.isComplete).toBe(firstPreview.isComplete);
+        });
+
+        it('fetches when the bytes it holds are another file’s', async () => {
+            stubFetchBytes(MARKDOWN_TEXT);
+            await previewFile({ url: MARKDOWN_URL });
+            const fetchMock = stubFetchBytes('a,b\n', true);
+
+            const preview = await previewFile({ canReuseBytes: true });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(preview.text).toBe('a,b\n');
+        });
+
+        it('fetches when more is asked for than it holds of a file with more to give', async () => {
+            stubFetchBytes('a,b\n1,2\n');
+            await previewFile({ chunkSize: 8 });
+            const fetchMock = stubFetchBytes('a,b\n1,2\n3,4\n');
+
+            const preview = await previewFile({ canReuseBytes: true, chunkSize: 12 });
+
+            expect(fetchMock).toHaveBeenCalledWith(CSV_URL, expect.objectContaining({ headers: { Range: 'bytes=0-11' } }));
+            expect(preview.bytes).toHaveLength(12);
+        });
+
+        it('reads a whole file it holds again, however much is asked for', async () => {
+            const fetchMock = stubFetchBytes('a,b\n1,2\n', true);
+            await previewFile();
+
+            const preview = await previewFile({ canReuseBytes: true, chunkSize: 1_000_000 });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(preview.text).toBe('a,b\n1,2\n');
+            expect(preview.isComplete).toBe(true);
+        });
+
+        it('gives only as much as is asked for of the bytes it holds, and says they are not the whole file', async () => {
+            const fetchMock = stubFetchBytes('a,b\n1,2\n', true);
+            await previewFile();
+
+            const preview = await previewFile({ canReuseBytes: true, chunkSize: 4 });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(preview.bytes).toEqual(new TextEncoder().encode('a,b\n'));
+            expect(preview.isComplete).toBe(false);
+        });
+
+        it('holds an empty file', async () => {
+            const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 416 }));
+            vi.stubGlobal('fetch', fetchMock);
+            await previewFile();
+
+            const preview = await previewFile({ canReuseBytes: true });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(preview.bytes).toHaveLength(0);
+            expect(preview.isComplete).toBe(true);
+        });
+
+        it('holds nothing after a fetch fails, so the next read fetches', async () => {
+            stubFetchBytes('a,b\n');
+            await previewFile();
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Not Found', { status: 404 })));
+            await expect(previewFile()).rejects.toThrow();
+            const fetchMock = stubFetchBytes('c,d\n', true);
+
+            const preview = await previewFile({ canReuseBytes: true });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(preview.text).toBe('c,d\n');
+        });
+
+        it('keeps the bytes it holds as they were when a caller changes the ones it was given', async () => {
+            stubFetchBytes('a,b\n', true);
+            const firstPreview = await previewFile();
+            firstPreview.bytes.fill(0x78);
+
+            const secondPreview = await previewFile({ canReuseBytes: true });
+            secondPreview.bytes.fill(0x79);
+
+            const thirdPreview = await previewFile({ canReuseBytes: true });
+
+            expect(thirdPreview.text).toBe('a,b\n');
+        });
+
+        it('stops when the signal is already aborted, without reading the bytes it holds', async () => {
+            const fetchMock = stubFetchBytes('a,b\n', true);
+            await previewFile();
+            const controller = new AbortController();
+            controller.abort();
+
+            await expect(previewFile({ canReuseBytes: true, signal: controller.signal })).rejects.toThrow();
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('completeness', () => {
         it('reports a whole file as complete and keeps its last line', async () => {
             stubFetchBytes('name,age\nAda,36', true);
@@ -744,8 +863,8 @@ describe('Tool', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function previewFile({ chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
-    return new Tool(TOOL_CONFIGS).previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId);
+function previewFile({ canReuseBytes, chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
+    return new Tool(TOOL_CONFIGS).previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId, canReuseBytes);
 }
 
 // Answers as the file store does for the start of a larger file: a partial range of a whole file 100 bytes longer. A
@@ -753,7 +872,7 @@ function previewFile({ chunkSize, encodingId, mimeType, signal, url }: PreviewAr
 function stubFetchBytes(bytes: Uint8Array<ArrayBuffer> | string, isWholeFile = false): ReturnType<typeof vi.fn> {
     const body = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes;
     const init = isWholeFile || body.length === 0 ? {} : { status: 206, headers: { 'Content-Range': `bytes 0-${String(body.length - 1)}/${String(body.length + 100)}` } };
-    const fetchMock = vi.fn().mockResolvedValue(new Response(new Blob([body]), init));
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(new Blob([body]), init))); // A new response each time, because a response can be read only once.
     vi.stubGlobal('fetch', fetchMock);
     return fetchMock;
 }
