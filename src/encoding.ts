@@ -31,6 +31,10 @@ const FALLBACK_ENCODING: EncodingDetectionConfig = { id: 'utf-8', confidenceLeve
 // A candidate less sure than half a percent would show as 0%, which says there is no evidence for it, so it is not listed.
 const MINIMUM_CANDIDATE_CONFIDENCE_LEVEL = 0.005;
 
+// How sure jschardet must be of a candidate that only the decoder tool decodes before it is used unasked. Under this, the
+// candidates' order is close to chance. Any level from 5% to 20% gave the same results on the encoding sample files.
+const MINIMUM_TOOL_DECODED_CONFIDENCE_LEVEL = 0.1;
+
 // The encoding named in an XML declaration, which is always at the start of the file.
 const XML_DECLARATION_ENCODING_PATTERN = /^<\?xml\s[^?]*?\bencoding\s*=\s*(["'])([A-Za-z][\w.:-]*)\1/;
 
@@ -39,9 +43,10 @@ const XML_DECLARATION_ENCODING_PATTERN = /^<\?xml\s[^?]*?\bencoding\s*=\s*(["'])
 // Works out the encoding of a text file, and lists every candidate, best first. A byte order mark is certain. Text that
 // is all ASCII gives no evidence, because other characters may come later in the file, so no candidates are listed and
 // UTF-8 is assumed. Text that is valid UTF-8 and has other characters is almost certainly UTF-8. Only the rest goes to
-// jschardet. Its confidence levels for single-byte code pages are often near ties, and the browser's encodings are the
-// common ones, so the first candidate the browser can decode is used. One only the decoder tool decodes, such as
-// 'cp850', is used only when the user chooses it.
+// jschardet, and its best candidate that can be decoded is used. A best candidate that only the decoder tool decodes,
+// such as 'cp850', must be at least 10% sure. A file with few characters beyond ASCII scores every candidate at a few
+// percent, in an order close to chance, and then the browser's encodings, which are the common ones, are the safer
+// guess, and the decoder tool is not loaded on a guess. The first candidate the browser decodes is used instead.
 export function detectTextEncoding(fileBytes: Uint8Array, isComplete: boolean): EncodingDetection & { candidates: EncodingDetectionConfig[] } {
     const byteOrderMarkEncoding = determineByteOrderMarkEncoding(fileBytes);
     if (byteOrderMarkEncoding != null) return { candidates: [byteOrderMarkEncoding], encoding: byteOrderMarkEncoding, sourceId: 'byteOrderMark' };
@@ -52,8 +57,11 @@ export function detectTextEncoding(fileBytes: Uint8Array, isComplete: boolean): 
     }
 
     const candidates = listDetectedEncodings(fileBytes);
-    const decodableEncoding = candidates.find(({ id }) => ENCODING_TYPE_CONFIG_MAP[id].textDecoderId != null);
-    return decodableEncoding == null ? { candidates, encoding: FALLBACK_ENCODING, sourceId: 'fallback' } : { candidates, encoding: decodableEncoding, sourceId: 'detection' };
+    const bestEncoding = candidates.find(({ id }) => isEncodingDecodable(id));
+    if (bestEncoding == null) return { candidates, encoding: FALLBACK_ENCODING, sourceId: 'fallback' };
+    const browserEncoding = candidates.find(({ id }) => ENCODING_TYPE_CONFIG_MAP[id].textDecoderId != null);
+    const isBestUsed = browserEncoding == null || bestEncoding === browserEncoding || (bestEncoding.confidenceLevel ?? 0) >= MINIMUM_TOOL_DECODED_CONFIDENCE_LEVEL;
+    return { candidates, encoding: isBestUsed ? bestEncoding : browserEncoding, sourceId: 'detection' };
 }
 
 // Works out the encoding of an XML file by XML's own rules (XML 1.0, Appendix F). A byte order mark decides first, then

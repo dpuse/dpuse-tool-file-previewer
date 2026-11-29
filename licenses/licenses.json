@@ -6,12 +6,12 @@
         "path": "node_modules/@borewit/text-codec",
         "licenseFile": "downloads/@borewit/text-codec@0.2.3-LICENSE.txt"
     },
-    "@dpuse/dpuse-shared@1.0.259": {
+    "@dpuse/dpuse-shared@1.0.260": {
         "licenses": "MIT",
         "repository": "https://github.com/dpuse/dpuse-shared",
         "publisher": "Jonathan Terrell",
         "path": "node_modules/@dpuse/dpuse-shared",
-        "licenseFile": "downloads/@dpuse/dpuse-shared@1.0.259-LICENSE.txt"
+        "licenseFile": "downloads/@dpuse/dpuse-shared@1.0.260-LICENSE.txt"
     },
     "@tokenizer/inflate@0.6.0": {
         "licenses": "MIT",

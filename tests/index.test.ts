@@ -1,4 +1,5 @@
 // ── External Dependencies & Registrations
+import { detectAll } from 'jschardet';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
@@ -29,6 +30,12 @@ interface PreviewArguments {
 vi.mock('@dpuse/dpuse-shared', async (importOriginal) => {
     const original = await importOriginal<typeof import('@dpuse/dpuse-shared')>();
     return { ...original, constructTextDecoder: vi.fn(original.constructTextDecoder) };
+});
+
+// jschardet runs as it is, but can be told what to detect, to put candidates in a given order at given confidence levels.
+vi.mock('jschardet', async (importOriginal) => {
+    const original = await importOriginal<typeof import('jschardet')>();
+    return { ...original, detectAll: vi.fn(original.detectAll) };
 });
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -482,14 +489,62 @@ describe('Tool', () => {
             expect(preview.encodingCandidates).toEqual([]);
         });
 
-        it('decodes with the first candidate the browser can decode, when the best cannot be', async () => {
+        it('decodes with the first candidate the browser can decode, when only the decoder tool decodes the best and it is a near guess', async () => {
             stubFetchBytes(encodeMacRomanCSV());
 
             const preview = await previewFile();
 
             expect(preview.encodingCandidates?.[0]?.id).toBe('maclatin2');
+            expect(preview.encodingCandidates?.[0]?.confidenceLevel).toBeLessThan(0.1);
             expect(preview.encodingId).toBe('macroman');
             expect(preview.text).toContain('Hélène Dubois,Orléans');
+        });
+
+        it.each([
+            ['uses the best candidate that only the decoder tool decodes once it is 10% sure', 0.1, 'cp850'],
+            ['passes over one under 10% sure for the first the browser decodes', 0.099, 'windows-1252']
+        ])('%s', async (_description, confidence, encodingId) => {
+            stubFetchBytes(new Uint8Array([0x4a, 0x81, 0x72, 0x67, 0x65, 0x6e, 0x0a]), true); // 'Jürgen' in 'cp850'.
+            vi.mocked(detectAll).mockReturnValueOnce([buildDetection('cp850', confidence), buildDetection('windows-1252', 0.09)]);
+            vi.mocked(constructTextDecoder).mockResolvedValueOnce(new TextDecoder('windows-1252')); // Stands in for the decoder tool, which comes from the network.
+
+            const preview = await previewFile();
+
+            expect(preview.encodingId).toBe(encodingId);
+            expect(preview.decodedEncodingId).toBe(encodingId);
+            expect(preview.encodingSourceId).toBe('detection');
+            expect(constructTextDecoder).toHaveBeenLastCalledWith(encodingId, TOOL_CONFIGS);
+        });
+
+        it('passes over a candidate nothing can decode, whatever its confidence', async () => {
+            stubFetchBytes(new Uint8Array([0x4a, 0x81, 0x72, 0x67, 0x65, 0x6e, 0x0a]), true);
+            vi.mocked(detectAll).mockReturnValueOnce([buildDetection('cp1006', 0.9), buildDetection('windows-1252', 0.2)]);
+
+            const preview = await previewFile();
+
+            expect(preview.encodingCandidates?.[0]?.id).toBe('cp1006');
+            expect(preview.encodingId).toBe('windows-1252');
+        });
+
+        it('uses a best candidate under 10% sure that only the decoder tool decodes when the browser decodes none of them', async () => {
+            stubFetchBytes(new Uint8Array([0x4a, 0x81, 0x72, 0x67, 0x65, 0x6e, 0x0a]), true);
+            vi.mocked(detectAll).mockReturnValueOnce([buildDetection('cp850', 0.04)]);
+            vi.mocked(constructTextDecoder).mockResolvedValueOnce(new TextDecoder('windows-1252'));
+
+            const preview = await previewFile();
+
+            expect(preview.encodingId).toBe('cp850');
+            expect(preview.encodingSourceId).toBe('detection');
+        });
+
+        it('assumes UTF-8 when no candidate can be decoded', async () => {
+            stubFetchBytes(new Uint8Array([0x4a, 0x81, 0x72, 0x67, 0x65, 0x6e, 0x0a]), true);
+            vi.mocked(detectAll).mockReturnValueOnce([buildDetection('cp1006', 0.9)]);
+
+            const preview = await previewFile();
+
+            expect(preview.encodingId).toBe('utf-8');
+            expect(preview.encodingSourceId).toBe('fallback');
         });
 
         it.each([
@@ -806,7 +861,9 @@ describe('Tool', () => {
         });
 
         it('decodes an encoding chosen that the browser cannot decode with the shared decoder, handing it the tool configs', async () => {
-            stubFetchBytes(new Uint8Array([...new TextEncoder().encode('name,city\nJ'), 0x81, ...new TextEncoder().encode('rgen,M'), 0x81, ...new TextEncoder().encode('nchen\n')]));
+            stubFetchBytes(
+                new Uint8Array([...new TextEncoder().encode('name,city\nJ'), 0x81, ...new TextEncoder().encode('rgen,M'), 0x81, ...new TextEncoder().encode('nchen\n')])
+            );
             // Stands in for the decoder tool's 'cp850' decoder, in which 0x81 is 'ü'.
             const decode = (input?: Uint8Array): string => Array.from(input ?? [], (byte) => (byte === 0x81 ? 'ü' : String.fromCodePoint(byte))).join('');
             vi.mocked(constructTextDecoder).mockResolvedValueOnce({ decode, encoding: 'cp850' });
@@ -862,6 +919,11 @@ describe('Tool', () => {
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A candidate as jschardet reports one.
+function buildDetection(encoding: string, confidence: number): ReturnType<typeof detectAll>[number] {
+    return { confidence, encoding, language: null, mimeType: null };
+}
 
 function previewFile({ canReuseBytes, chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
     return new Tool(TOOL_CONFIGS).previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId, canReuseBytes);
