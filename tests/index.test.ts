@@ -240,6 +240,7 @@ describe('Tool', () => {
             clock.mockRestore();
 
             expect(firstPreview.fetchDuration).toBe(30);
+            expect(firstPreview.readDuration).toBe(0); // The fetch's 30 ms is not counted as reading.
             expect(secondPreview.fetchDuration).toBe(0);
         });
 
@@ -457,6 +458,7 @@ describe('Tool', () => {
                 fetchDuration: expect.any(Number) as number,
                 fileTypeConfig: undefined,
                 isComplete: true,
+                readDuration: expect.any(Number) as number,
                 text: undefined
             });
         });
