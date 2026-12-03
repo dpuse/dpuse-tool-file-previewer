@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-file-previewer",
-    "version": "1.0.143",
+    "version": "1.0.144",
     "private": false,
     "description": "A library that wraps file-type and jschardet to identify a file's format and encoding from its first bytes, and return a decoded sample of its text.",
     "license": "MIT",
@@ -48,7 +48,7 @@
         "fsevents@2.3.3": true,
         "unrs-resolver@1.11.1": true,
         "esbuild@0.28.2": true,
-        "workerd@1.20261127.1": true
+        "workerd@1.20261201.1": true
     },
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
@@ -62,7 +62,7 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.260",
+        "@dpuse/dpuse-shared": "^1.0.266",
         "file-type": "^22.3.0",
         "jschardet": "^4.1.0"
     },
@@ -73,12 +73,12 @@
         "@types/trusted-types": "^2.0.7",
         "@vitest/coverage-v8": "^5.1.2",
         "eslint": "^10.16.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "sonda": "^0.14.0",
         "typescript": "^6.0.3",
-        "vite": "^8.4.0",
+        "vite": "^8.4.1",
         "vite-plugin-dts": "^5.1.2",
         "vitest": "^5.1.2",
-        "wrangler": "^4.169.1"
+        "wrangler": "^4.171.0"
     }
 }

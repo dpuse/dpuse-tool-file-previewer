@@ -55,30 +55,33 @@ export class Tool implements FilePreviewerInterface {
 
     // 'canReuseBytes' is for reading the same file again with another choice, such as a different encoding. The bytes held
     // from the file's last fetch are then read in place of a new fetch. Without it the file is always fetched, so a first
-    // read or a retry sees the file as it is now.
+    // read or a retry sees the file as it is now. The fetch is timed apart from reading the bytes, so a caller can tell
+    // waiting for the file from the work on it.
     async previewFile(url: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string, canReuseBytes = false): Promise<FilePreviewResult> {
         const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(new URL(url).pathname)?.toLowerCase());
         const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
         const heldPreview = canReuseBytes ? findHeldPreview(url, requestedByteCount) : undefined;
         if (heldPreview != null) {
             signal.throwIfAborted();
-            return previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, encodingId);
+            return { ...(await previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, encodingId)), fetchDuration: 0 };
         }
 
         heldPreviewsByURL.clear(); // Before the fetch, so a failed fetch leaves nothing out of date behind.
+        const fetchStartedAt = performance.now();
         const response = await fetch(encodeURI(url), { headers: { Range: `bytes=0-${String(requestedByteCount - 1)}` }, signal }); // Range ends are inclusive.
         if (response.status === 416) {
             // An empty file has no bytes to send, so the server replies with 416 'Range Not Satisfiable'.
             holdPreview(url, new Uint8Array(0), true);
-            return previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs);
+            return { ...(await previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs)), fetchDuration: performance.now() - fetchStartedAt };
         }
 
         if (!response.ok) throw await buildFetchError(response, `Failed to fetch '${url}' file.`, 'dpuse-tool-file-previewer.Tool.previewFile');
 
         const { fileBytes, isCutShort } = await readResponseBytes(response, requestedByteCount);
+        const fetchDuration = performance.now() - fetchStartedAt;
         const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, requestedByteCount);
         holdPreview(url, fileBytes, isComplete);
-        return previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, encodingId);
+        return { ...(await previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, encodingId)), fetchDuration };
     }
 }
 
@@ -131,7 +134,7 @@ async function previewFileBytes(
     isComplete: boolean,
     toolConfigs: ToolConfig[],
     chosenEncodingId?: string
-): Promise<FilePreviewResult> {
+): Promise<Omit<FilePreviewResult, 'fetchDuration'>> {
     if (fileBytes.length === 0) {
         return {
             bytes: fileBytes,
@@ -174,7 +177,7 @@ async function previewDetectedFileType(
     isComplete: boolean,
     toolConfigs: ToolConfig[],
     chosenEncodingId: string | undefined
-): Promise<FilePreviewResult> {
+): Promise<Omit<FilePreviewResult, 'fetchDuration'>> {
     const dataFormatId = Object.hasOwn(FILE_TYPE_TO_DATA_FORMAT_MAP, fileTypeConfig.ext) ? FILE_TYPE_TO_DATA_FORMAT_MAP[fileTypeConfig.ext] : undefined;
     const dataFormat = { dataFormatId, dataFormatSourceId: dataFormatId == null ? undefined : ('fileContent' as const) };
     if (fileTypeConfig.ext === 'xml') {

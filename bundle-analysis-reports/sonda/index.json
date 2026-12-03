@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.14.0",
-    "generatedAt": "2026-11-29T15:24:53.594Z",
+    "generatedAt": "2026-12-03T21:27:35.176Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,8 +21,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 21394,
-      "gzip": 1140,
+      "uncompressed": 21418,
+      "gzip": 1139,
       "brotli": 0,
       "parent": "dist/dpuse-tool-file-previewer.es.js"
     },
@@ -30,8 +30,8 @@
       "kind": "asset",
       "name": "dist/dpuse-tool-file-previewer.es.js",
       "type": "script",
-      "uncompressed": 1297143,
-      "gzip": 742659,
+      "uncompressed": 1297330,
+      "gzip": 742705,
       "brotli": 0
     },
     {
@@ -56,7 +56,7 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 74363
+      "uncompressed": 75911
     },
     {
       "kind": "chunk",
@@ -333,7 +333,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1159147,
-      "gzip": 704642,
+      "gzip": 704641,
       "brotli": 0,
       "parent": "dist/dpuse-tool-file-previewer.es.js"
     },
@@ -710,15 +710,15 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 7399
+      "uncompressed": 7656
     },
     {
       "kind": "chunk",
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 3906,
-      "gzip": 1474,
+      "uncompressed": 4069,
+      "gzip": 1522,
       "brotli": 0,
       "parent": "dist/dpuse-tool-file-previewer.es.js"
     },

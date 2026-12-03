@@ -224,6 +224,25 @@ describe('Tool', () => {
             expect(fetchMock).toHaveBeenCalledTimes(2);
         });
 
+        it('times the fetch apart from reading the bytes, and reports no fetch for the bytes it holds', async () => {
+            let clockTime = 1000;
+            const clock = vi.spyOn(performance, 'now').mockImplementation(() => clockTime);
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(() => {
+                    clockTime += 30; // The file takes 30 ms to arrive.
+                    return Promise.resolve(new Response('a,b\n'));
+                })
+            );
+
+            const firstPreview = await previewFile();
+            const secondPreview = await previewFile({ canReuseBytes: true });
+            clock.mockRestore();
+
+            expect(firstPreview.fetchDuration).toBe(30);
+            expect(secondPreview.fetchDuration).toBe(0);
+        });
+
         it('decodes the bytes it holds with another encoding, without fetching again', async () => {
             const fetchMock = stubFetchBytes(encodeSingleByte('Имя,Город\nАнна,Москва\n'), true);
 
@@ -435,6 +454,7 @@ describe('Tool', () => {
                 encodingSourceId: undefined,
                 encodingCandidates: undefined,
                 replacementCharacterCount: undefined,
+                fetchDuration: expect.any(Number) as number,
                 fileTypeConfig: undefined,
                 isComplete: true,
                 text: undefined
