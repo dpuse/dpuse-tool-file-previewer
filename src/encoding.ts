@@ -81,11 +81,20 @@ export function detectXMLEncoding(fileBytes: Uint8Array): EncodingDetection {
 // its unfinished last line. The line is found in the decoded text, not the bytes, because a UTF-16 line break is two
 // bytes. Streaming holds back a character cut in two at the end. The decoder puts a '�' in place of every byte that the
 // encoding cannot read, so counting them shows how badly the encoding fits the text. The tool configs are for loading the
-// decoder tool, which reads an encoding the browser cannot.
-export async function decodeFileBytes(fileBytes: Uint8Array, encoding: DecodingEncoding, isComplete: boolean, toolConfigs: ToolConfig[]): Promise<DecodedText> {
+// decoder tool, which reads an encoding the browser cannot. Its load is added to 'startTiming', because it is getting
+// ready, not decoding.
+export async function decodeFileBytes(
+    fileBytes: Uint8Array,
+    encoding: DecodingEncoding,
+    isComplete: boolean,
+    toolConfigs: ToolConfig[],
+    startTiming: { duration: number }
+): Promise<DecodedText> {
     const isFallback = !isEncodingDecodable(encoding.id);
     const decodingEncoding = isFallback ? FALLBACK_ENCODING : encoding;
+    const decoderStartedAt = performance.now();
     const decoder = await constructTextDecoder(decodingEncoding.id, toolConfigs);
+    startTiming.duration += performance.now() - decoderStartedAt;
     const decodedText = decoder.decode(fileBytes, { stream: !isComplete });
     const text = isComplete ? decodedText : dropPartialLastLine(decodedText);
     return { encoding: decodingEncoding, replacementCharacterCount: countReplacementCharacters(text), text };

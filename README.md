@@ -74,7 +74,7 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 | Dependency                                                             | Version | License(s) | Document                                                              |
 | :--------------------------------------------------------------------- | :-----: | :--------- | :-------------------------------------------------------------------- |
 | [@borewit/text-codec](https://github.com/Borewit/text-codec)           |  0.2.3  | MIT        | [LICENSE](licenses/downloads/@borewit/text-codec@0.2.3-LICENSE.txt)   |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)           | 1.0.268 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.268-LICENSE.txt) |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)           | 1.0.269 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.269-LICENSE.txt) |
 | [@tokenizer/inflate](https://github.com/Borewit/tokenizer-inflate)     |  0.6.0  | MIT        | [LICENSE](licenses/downloads/@tokenizer/inflate@0.6.0-LICENSE.txt)    |
 | [debug](https://github.com/debug-js/debug)                             |  4.4.3  | MIT        | [LICENSE](licenses/downloads/debug@4.4.3-LICENSE.txt)                 |
 | [file-type](https://github.com/sindresorhus/file-type)                 | 22.3.0  | MIT        | [LICENSE](licenses/downloads/file-type@22.3.0-LICENSE.txt)            |
@@ -83,15 +83,15 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 | [strtok3](https://github.com/Borewit/strtok3)                          | 10.7.0  | MIT        | [LICENSE](licenses/downloads/strtok3@10.7.0-LICENSE.txt)              |
 | [token-types](https://github.com/Borewit/token-types)                  |  6.2.0  | MIT        | [LICENSE](licenses/downloads/token-types@6.2.0-LICENSE.txt)           |
 | [uint8array-extras](https://github.com/sindresorhus/uint8array-extras) |  1.6.0  | MIT        | [LICENSE](licenses/downloads/uint8array-extras@1.6.0-LICENSE.txt)     |
-| [valibot](https://github.com/open-circle/valibot)                      |  1.5.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.5.0-LICENSE.txt)               |
+| [valibot](https://github.com/open-circle/valibot)                      |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.268 — this month: 2026-12-03
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.269 — this month: 2026-12-04
     - **[file-type](https://github.com/sindresorhus/file-type)** 22.3.0 — 1 mth ago: 2026-10-29
-    - **[valibot](https://github.com/open-circle/valibot)** 1.5.0 — 2 mths ago: 2026-09-09
+    - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 - **[file-type](https://github.com/sindresorhus/file-type)** 22.3.0 — 1 mth ago: 2026-10-29
     - **[@tokenizer/inflate](https://github.com/Borewit/tokenizer-inflate)** 0.6.0 — 1 mth ago: 2026-10-24 → latest: 0.6.1 — this month: 2026-11-15 ❗
         - **[debug](https://github.com/debug-js/debug)** 4.4.3 — 14 mths ago: 2025-09-13 ⚠️
@@ -116,13 +116,13 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                       | Composition                                                                                    |
 | :---------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-tool-file-previewer.es.js**                                | 1.2&nbsp;MB&nbsp;·&nbsp;gzip&nbsp;725.3&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| **dist/dpuse-tool-file-previewer.es.js**                                | 1.2&nbsp;MB&nbsp;·&nbsp;gzip&nbsp;725.4&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
 | &nbsp;&nbsp;&nbsp;&nbsp;jschardet → dist/jschardet.esm.min.js           | `██████████████████░░`&nbsp;89.3%&nbsp;·&nbsp;1.1&nbsp;MB                                      |
 | &nbsp;&nbsp;&nbsp;&nbsp;file-type → source/index.js + 7 more            | `█░░░░░░░░░░░░░░░░░░░`&nbsp;3.4%&nbsp;·&nbsp;42.9&nbsp;kB                                      |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js   | `░░░░░░░░░░░░░░░░░░░░`&nbsp;1.9%&nbsp;·&nbsp;24.5&nbsp;kB                                      |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js   | `░░░░░░░░░░░░░░░░░░░░`&nbsp;1.9%&nbsp;·&nbsp;24.6&nbsp;kB                                      |
 | &nbsp;&nbsp;&nbsp;&nbsp;strtok3 → lib/TokenizerView.js + 15 more        | `░░░░░░░░░░░░░░░░░░░░`&nbsp;1.1%&nbsp;·&nbsp;13.7&nbsp;kB                                      |
 | &nbsp;&nbsp;&nbsp;&nbsp;@tokenizer/inflate → lib/ZipHandler.js + 3 more | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.8%&nbsp;·&nbsp;10.2&nbsp;kB                                      |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts + 2 more                         | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.7%&nbsp;·&nbsp;8.9&nbsp;kB                                       |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts + 2 more                         | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.7%&nbsp;·&nbsp;9.0&nbsp;kB                                       |
 | &nbsp;&nbsp;&nbsp;&nbsp;debug → src/browser.js + 1 more                 | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.4%&nbsp;·&nbsp;5.0&nbsp;kB                                       |
 | &nbsp;&nbsp;&nbsp;&nbsp;@borewit/text-codec → lib/index.js              | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.4%&nbsp;·&nbsp;4.9&nbsp;kB                                       |
 | &nbsp;&nbsp;&nbsp;&nbsp;ms → index.js                                   | `░░░░░░░░░░░░░░░░░░░░`&nbsp;0.1%&nbsp;·&nbsp;1.6&nbsp;kB                                       |

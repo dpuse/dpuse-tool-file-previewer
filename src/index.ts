@@ -63,7 +63,7 @@ export class Tool implements FilePreviewerInterface {
         const heldPreview = canReuseBytes ? findHeldPreview(url, requestedByteCount) : undefined;
         if (heldPreview != null) {
             signal.throwIfAborted();
-            return await timeRead(0, () => previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, encodingId));
+            return await timeRead(0, (startTiming) => previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, startTiming, encodingId));
         }
 
         heldPreviewsByURL.clear(); // Before the fetch, so a failed fetch leaves nothing out of date behind.
@@ -72,7 +72,7 @@ export class Tool implements FilePreviewerInterface {
         if (response.status === 416) {
             // An empty file has no bytes to send, so the server replies with 416 'Range Not Satisfiable'.
             holdPreview(url, new Uint8Array(0), true);
-            return await timeRead(performance.now() - fetchStartedAt, () => previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs));
+            return await timeRead(performance.now() - fetchStartedAt, (startTiming) => previewFileBytes(new Uint8Array(0), markdownSourceId, true, this.toolConfigs, startTiming));
         }
 
         if (!response.ok) throw await buildFetchError(response, `Failed to fetch '${url}' file.`, 'dpuse-tool-file-previewer.Tool.previewFile');
@@ -81,17 +81,22 @@ export class Tool implements FilePreviewerInterface {
         const fetchDuration = performance.now() - fetchStartedAt;
         const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, requestedByteCount);
         holdPreview(url, fileBytes, isComplete);
-        return await timeRead(fetchDuration, () => previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, encodingId));
+        return await timeRead(fetchDuration, (startTiming) => previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, startTiming, encodingId));
     }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Times reading the bytes as text and detecting their encoding and format, and returns it with the fetch's time.
-async function timeRead(fetchDuration: number, read: () => Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration'>>): Promise<FilePreviewResult> {
+// Times reading the bytes as text and detecting their encoding and format, and returns it with the fetch's time. Loading
+// the decoder tool is added up in 'startTiming' and taken out of the read, because it is getting ready, not reading.
+async function timeRead(
+    fetchDuration: number,
+    read: (startTiming: { duration: number }) => Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration' | 'startDuration'>>
+): Promise<FilePreviewResult> {
+    const startTiming = { duration: 0 };
     const readStartedAt = performance.now();
-    const result = await read();
-    return { ...result, fetchDuration, readDuration: performance.now() - readStartedAt };
+    const result = await read(startTiming);
+    return { ...result, fetchDuration, readDuration: performance.now() - readStartedAt - startTiming.duration, startDuration: startTiming.duration };
 }
 
 // Holds a copy of the bytes, so nothing the caller does to its own bytes can change what the next read gets.
@@ -140,8 +145,9 @@ async function previewFileBytes(
     markdownSourceId: DataFormatSourceId | undefined,
     isComplete: boolean,
     toolConfigs: ToolConfig[],
+    startTiming: { duration: number },
     chosenEncodingId?: string
-): Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration'>> {
+): Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration' | 'startDuration'>> {
     if (fileBytes.length === 0) {
         return {
             bytes: fileBytes,
@@ -160,11 +166,11 @@ async function previewFileBytes(
     }
 
     const fileTypeConfig = await fileTypeFromBuffer(fileBytes);
-    if (fileTypeConfig != null) return previewDetectedFileType(fileBytes, fileTypeConfig, isComplete, toolConfigs, chosenEncodingId);
+    if (fileTypeConfig != null) return previewDetectedFileType(fileBytes, fileTypeConfig, isComplete, toolConfigs, startTiming, chosenEncodingId);
 
     // 'file-type' did not recognise the file, so it is treated as text.
     const detectedEncoding = detectTextEncoding(fileBytes, isComplete);
-    const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs);
+    const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs, startTiming);
     return {
         bytes: fileBytes,
         ...determineTextDataFormat(decodedText.text, markdownSourceId),
@@ -183,13 +189,14 @@ async function previewDetectedFileType(
     fileTypeConfig: FileTypeResult,
     isComplete: boolean,
     toolConfigs: ToolConfig[],
+    startTiming: { duration: number },
     chosenEncodingId: string | undefined
-): Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration'>> {
+): Promise<Omit<FilePreviewResult, 'fetchDuration' | 'readDuration' | 'startDuration'>> {
     const dataFormatId = Object.hasOwn(FILE_TYPE_TO_DATA_FORMAT_MAP, fileTypeConfig.ext) ? FILE_TYPE_TO_DATA_FORMAT_MAP[fileTypeConfig.ext] : undefined;
     const dataFormat = { dataFormatId, dataFormatSourceId: dataFormatId == null ? undefined : ('fileContent' as const) };
     if (fileTypeConfig.ext === 'xml') {
         const detectedEncoding = detectXMLEncoding(fileBytes);
-        const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs);
+        const decodedText = await decodeFileBytes(fileBytes, constructChosenEncoding(chosenEncodingId) ?? detectedEncoding.encoding, isComplete, toolConfigs, startTiming);
         return {
             bytes: fileBytes,
             ...dataFormat,

@@ -244,6 +244,25 @@ describe('Tool', () => {
             expect(secondPreview.fetchDuration).toBe(0);
         });
 
+        it('times loading the decoder tool as getting ready, apart from reading the bytes', async () => {
+            let clockTime = 1000;
+            const clock = vi.spyOn(performance, 'now').mockImplementation(() => clockTime);
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(() => Promise.resolve(new Response('a,b\n')))
+            );
+            vi.mocked(constructTextDecoder).mockImplementationOnce(() => {
+                clockTime += 15; // The decoder tool takes 15 ms to load.
+                return Promise.resolve(new TextDecoder('windows-1252')); // Stands in for the decoder tool's 'cp850' decoder.
+            });
+
+            const preview = await previewFile({ encodingId: 'cp850' });
+            clock.mockRestore();
+
+            expect(preview.startDuration).toBe(15);
+            expect(preview.readDuration).toBe(0); // The decoder's 15 ms is not counted as reading.
+        });
+
         it('decodes the bytes it holds with another encoding, without fetching again', async () => {
             const fetchMock = stubFetchBytes(encodeSingleByte('Имя,Город\nАнна,Москва\n'), true);
 
@@ -459,6 +478,7 @@ describe('Tool', () => {
                 fileTypeConfig: undefined,
                 isComplete: true,
                 readDuration: expect.any(Number) as number,
+                startDuration: 0,
                 text: undefined
             });
         });
