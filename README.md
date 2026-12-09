@@ -15,15 +15,9 @@ A library that wraps file-type and jschardet to identify a file's format and enc
 
 ## About DPUse
 
-DPUse (Data Positioning & Use) is a browser-based app that helps you prepare your data for use in two main steps: Sourcing and Contextualising. Once your data is contextualised, Presentations and Cookbooks give you two ways to put it to use.
+DPUse (Data Positioning & Use) is a browser-based app that gathers your data and puts it in context. You can then explore it through ready-made presentations or follow recipes to build your own data apps.
 
-**Sourcing** uses Connectors to link to applications, databases, file stores, and curated datasets. These Connections help you set up tabular Data Views from your sources.
-
-**Contextualising** maps events from your Data Views to detailed Context Models. These models give the DPUse Engine the structure it needs to create clear transactions, facts, or observations.
-
-**Presentations** use ready-made Presenters to show your contextualised data in a meaningful way as soon as it's ready.
-
-**Cookbooks** of Recipes guide you in building Data Apps, and additional Presenters, with your contextualised data using your preferred tools.
+Read more in [About DPUse](https://www.dpuse.app/guide/getting-started/what-is-dpuse).
 
 ## Introduction
 
@@ -41,7 +35,7 @@ This [package](https://www.npmjs.com/package/@dpuse/dpuse-tool-file-previewer) i
 npm install @dpuse/dpuse-tool-file-previewer
 ```
 
-_Requires [Node.js](https://nodejs.org/) 24 or later, [npm](https://www.npmjs.com/) 12 or later._
+_Requires [Node.js](https://nodejs.org/) 26 or later, [npm](https://www.npmjs.com/) 12 or later._
 
 To work on the source instead, clone this repository.
 
@@ -71,38 +65,28 @@ Every release is listed on the [Releases](https://github.com/dpuse/dpuse-tool-fi
 
 License data is updated each time `npm run document` is run, using [CycloneDX](https://github.com/CycloneDX/cyclonedx-node-npm). The following table lists every package whose code, styles or assets are included in this project's build, as recorded by the build itself. Modules loaded at run time are not included; each documents its own. These dependencies have been checked and confirmed to use 0BSD or MIT, all of which allow commercial use. All are used as published. Where the build has to adjust a dependency so it can be bundled, the adjustment only affects how its files are located and loaded, never what the code does. Developers cloning this repository should independently verify development dependencies.
 
-| Dependency                                                             | Version | License(s) | Document                                                              |
-| :--------------------------------------------------------------------- | :-----: | :--------- | :-------------------------------------------------------------------- |
-| [@borewit/text-codec](https://github.com/Borewit/text-codec)           |  0.2.3  | MIT        | [LICENSE](licenses/downloads/@borewit/text-codec@0.2.3-LICENSE.txt)   |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)           | 1.0.269 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.269-LICENSE.txt) |
-| [@tokenizer/inflate](https://github.com/Borewit/tokenizer-inflate)     |  0.6.0  | MIT        | [LICENSE](licenses/downloads/@tokenizer/inflate@0.6.0-LICENSE.txt)    |
-| [debug](https://github.com/debug-js/debug)                             |  4.4.3  | MIT        | [LICENSE](licenses/downloads/debug@4.4.3-LICENSE.txt)                 |
-| [file-type](https://github.com/sindresorhus/file-type)                 | 22.3.0  | MIT        | [LICENSE](licenses/downloads/file-type@22.3.0-LICENSE.txt)            |
-| [jschardet](https://github.com/aadsm/jschardet)                        |  4.1.0  | 0BSD       | [LICENSE](licenses/downloads/jschardet@4.1.0-LICENSE.txt)             |
-| [ms](https://github.com/vercel/ms)                                     |  2.1.3  | MIT        | [LICENSE](licenses/downloads/ms@2.1.3-LICENSE.txt)                    |
-| [strtok3](https://github.com/Borewit/strtok3)                          | 10.7.0  | MIT        | [LICENSE](licenses/downloads/strtok3@10.7.0-LICENSE.txt)              |
-| [token-types](https://github.com/Borewit/token-types)                  |  6.2.0  | MIT        | [LICENSE](licenses/downloads/token-types@6.2.0-LICENSE.txt)           |
-| [uint8array-extras](https://github.com/sindresorhus/uint8array-extras) |  1.6.0  | MIT        | [LICENSE](licenses/downloads/uint8array-extras@1.6.0-LICENSE.txt)     |
-| [valibot](https://github.com/open-circle/valibot)                      |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
+| Dependency                                                             | Version | License(s) | Document                                                            |
+| :--------------------------------------------------------------------- | :-----: | :--------- | :------------------------------------------------------------------ |
+| [@borewit/text-codec](https://github.com/Borewit/text-codec)           |  0.2.3  | MIT        | [LICENSE](licenses/downloads/@borewit/text-codec@0.2.3-LICENSE.txt) |
+| [@tokenizer/inflate](https://github.com/Borewit/tokenizer-inflate)     |  0.6.0  | MIT        | [LICENSE](licenses/downloads/@tokenizer/inflate@0.6.0-LICENSE.txt)  |
+| [debug](https://github.com/debug-js/debug)                             |  4.4.3  | MIT        | [LICENSE](licenses/downloads/debug@4.4.3-LICENSE.txt)               |
+| [file-type](https://github.com/sindresorhus/file-type)                 | 22.3.0  | MIT        | [LICENSE](licenses/downloads/file-type@22.3.0-LICENSE.txt)          |
+| [jschardet](https://github.com/aadsm/jschardet)                        |  4.1.0  | 0BSD       | [LICENSE](licenses/downloads/jschardet@4.1.0-LICENSE.txt)           |
+| [ms](https://github.com/vercel/ms)                                     |  2.1.3  | MIT        | [LICENSE](licenses/downloads/ms@2.1.3-LICENSE.txt)                  |
+| [strtok3](https://github.com/Borewit/strtok3)                          | 10.7.0  | MIT        | [LICENSE](licenses/downloads/strtok3@10.7.0-LICENSE.txt)            |
+| [token-types](https://github.com/Borewit/token-types)                  |  6.2.0  | MIT        | [LICENSE](licenses/downloads/token-types@6.2.0-LICENSE.txt)         |
+| [uint8array-extras](https://github.com/sindresorhus/uint8array-extras) |  1.6.0  | MIT        | [LICENSE](licenses/downloads/uint8array-extras@1.6.0-LICENSE.txt)   |
+| [valibot](https://github.com/open-circle/valibot)                      |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)             |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.269 — this month: 2026-12-04
-    - **[file-type](https://github.com/sindresorhus/file-type)** 22.3.0 — 1 mth ago: 2026-10-29
-    - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 - **[file-type](https://github.com/sindresorhus/file-type)** 22.3.0 — 1 mth ago: 2026-10-29
-    - **[@tokenizer/inflate](https://github.com/Borewit/tokenizer-inflate)** 0.6.0 — 1 mth ago: 2026-10-24 → latest: 0.6.1 — this month: 2026-11-15 ❗
-        - **[debug](https://github.com/debug-js/debug)** 4.4.3 — 14 mths ago: 2025-09-13 ⚠️
-        - **[strtok3](https://github.com/Borewit/strtok3)** 10.7.0 — 1 mth ago: 2026-11-02 → latest: 10.8.0 — this month: 2026-11-13 ❗
-        - **[token-types](https://github.com/Borewit/token-types)** 6.2.0 — 1 mth ago: 2026-11-02
-    - **[strtok3](https://github.com/Borewit/strtok3)** 10.7.0 — 1 mth ago: 2026-11-02 → latest: 10.8.0 — this month: 2026-11-13 ❗
-    - **[token-types](https://github.com/Borewit/token-types)** 6.2.0 — 1 mth ago: 2026-11-02
-        - **[@borewit/text-codec](https://github.com/Borewit/text-codec)** 0.2.3 — 1 mth ago: 2026-10-28
-    - **[uint8array-extras](https://github.com/sindresorhus/uint8array-extras)** 1.6.0 — 2 mths ago: 2026-09-26
+- **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 - **[jschardet](https://github.com/aadsm/jschardet)** 4.1.0 — 1 mth ago: 2026-10-25
-- **[ms](https://github.com/vercel/ms)** 2.1.3 — 71 mths ago: 2020-12-08 ⚠️
+- **[debug](https://github.com/debug-js/debug)** 4.4.3 — 14 mths ago: 2025-09-13 ⚠️
+- **[ms](https://github.com/vercel/ms)** 2.1.3 — 72 mths ago: 2020-12-08 ⚠️
 
 <!-- DEPENDENCY_LICENSES_END -->
 
