@@ -83,6 +83,21 @@ export class Tool implements FilePreviewerInterface {
         holdPreview(url, fileBytes, isComplete);
         return await timeRead(fetchDuration, (startTiming) => previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, startTiming, encodingId));
     }
+
+    // Reads the start of a file the browser already holds, such as one in its private file system. Its bytes are not held
+    // for reuse, because reading them again from the blob is as quick.
+    async previewBlob(blob: Blob, name: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string): Promise<FilePreviewResult> {
+        signal.throwIfAborted();
+        const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(name)?.toLowerCase());
+        const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
+        const readStartedAt = performance.now();
+        const fileBytes = new Uint8Array(await blob.slice(0, requestedByteCount).arrayBuffer());
+        signal.throwIfAborted(); // A blob read cannot be stopped part-way, so the signal is checked once it ends.
+        const isComplete = blob.size <= requestedByteCount;
+        return await timeRead(performance.now() - readStartedAt, (startTiming) =>
+            previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, startTiming, encodingId)
+        );
+    }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

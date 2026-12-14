@@ -13,6 +13,16 @@ import { Tool } from '@/index';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Named stand-ins for 'previewBlob's positional parameters, as 'PreviewArguments' are for 'previewFile's.
+interface BlobPreviewArguments {
+    blob: Blob;
+    chunkSize?: number;
+    encodingId?: string; // An encoding the user chose.
+    mimeType?: string;
+    name?: string;
+    signal?: AbortSignal;
+}
+
 // Named stand-ins for 'previewFile's positional parameters, so each test sets only what it is about.
 interface PreviewArguments {
     canReuseBytes?: boolean; // The same file is being read again with another choice.
@@ -209,6 +219,89 @@ describe('Tool', () => {
             abortController.abort();
 
             await expect(preview).rejects.toMatchObject({ name: 'AbortError' });
+        });
+    });
+
+    // A file the browser already holds, such as one in its private file system, is read from its blob, not fetched.
+    describe('reading a blob', () => {
+        it('reads only the start of a larger blob, without fetching, and reports the preview as not complete', async () => {
+            const fetchMock = stubFetchBytes('');
+
+            const preview = await previewBlob({ blob: new Blob(['name,age\nAda,36\nAlan,41\n']), chunkSize: 12 });
+
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(preview.bytes).toEqual(new TextEncoder().encode('name,age\nAda'));
+            expect(preview.isComplete).toBe(false);
+            expect(preview.text).toBe('name,age');
+        });
+
+        it('reports a blob no larger than the chunk size as complete and keeps its last line', async () => {
+            const preview = await previewBlob({ blob: new Blob(['name,age\nAda,36']), chunkSize: 15 });
+
+            expect(preview.isComplete).toBe(true);
+            expect(preview.text).toBe('name,age\nAda,36');
+        });
+
+        it('reads the extension from the name given', async () => {
+            const preview = await previewBlob({ blob: new Blob([MARKDOWN_TEXT]), name: 'notes.md' });
+
+            expect(preview.dataFormatId).toBe('markdown');
+            expect(preview.dataFormatSourceId).toBe('extension');
+        });
+
+        it('reads the MIME type given before the extension', async () => {
+            const preview = await previewBlob({ blob: new Blob([MARKDOWN_TEXT]), mimeType: 'text/markdown', name: 'notes.txt' });
+
+            expect(preview.dataFormatSourceId).toBe('mimeType');
+        });
+
+        it('decodes text in the encoding chosen, and still reports the encoding detected', async () => {
+            const preview = await previewBlob({ blob: new Blob([encodeMacRomanCSV()]), encodingId: 'macroman' });
+
+            expect(preview.decodedEncodingId).toBe('macroman');
+            expect(preview.encodingSourceId).toBe('detection');
+            expect(preview.text).toContain('Hélène Dubois,Orléans');
+        });
+
+        it('returns nothing to preview for an empty blob', async () => {
+            const preview = await previewBlob({ blob: new Blob([]) });
+
+            expect(preview.bytes).toEqual(new Uint8Array(0));
+            expect(preview.isComplete).toBe(true);
+            expect(preview.text).toBeUndefined();
+        });
+
+        it('leaves the bytes held from the last fetch, so the fetched file can still be read again without a fetch', async () => {
+            const fetchMock = stubFetchBytes('a,b\n', true);
+            await previewFile();
+
+            await previewBlob({ blob: new Blob(['c,d\n']) });
+            await previewFile({ canReuseBytes: true });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops when the signal is already aborted, without reading the blob', async () => {
+            const blob = new Blob(['a,b\n']);
+            const sliceSpy = vi.spyOn(blob, 'slice');
+            const abortController = new AbortController();
+            abortController.abort();
+
+            await expect(previewBlob({ blob, signal: abortController.signal })).rejects.toMatchObject({ name: 'AbortError' });
+            expect(sliceSpy).not.toHaveBeenCalled();
+        });
+
+        it('stops when the signal is aborted while the blob is read', async () => {
+            const abortController = new AbortController();
+            const blob = new Blob(['a,b\n']);
+            const slice = blob.slice(0);
+            vi.spyOn(slice, 'arrayBuffer').mockImplementation(() => {
+                abortController.abort();
+                return Promise.resolve(new ArrayBuffer(0));
+            });
+            vi.spyOn(blob, 'slice').mockReturnValue(slice);
+
+            await expect(previewBlob({ blob, signal: abortController.signal })).rejects.toMatchObject({ name: 'AbortError' });
         });
     });
 
@@ -965,6 +1058,10 @@ describe('Tool', () => {
 // A candidate as jschardet reports one.
 function buildDetection(encoding: string, confidence: number): ReturnType<typeof detectAll>[number] {
     return { confidence, encoding, language: null, mimeType: null };
+}
+
+function previewBlob({ blob, chunkSize, encodingId, mimeType, name = 'people.csv', signal }: BlobPreviewArguments): Promise<FilePreviewResult> {
+    return new Tool(TOOL_CONFIGS).previewBlob(blob, name, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId);
 }
 
 function previewFile({ canReuseBytes, chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
