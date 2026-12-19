@@ -57,10 +57,9 @@ export class Tool implements FilePreviewerInterface {
     // from the file's last fetch are then read in place of a new fetch. Without it the file is always fetched, so a first
     // read or a retry sees the file as it is now. The fetch is timed apart from reading the bytes, so a caller can tell
     // waiting for the file from the work on it.
-    async previewFile(url: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string, canReuseBytes = false): Promise<FilePreviewResult> {
+    async previewFile(url: string, signal: AbortSignal, chunkSize = DEFAULT_PREVIEW_CHUNK_SIZE, mimeType?: string, encodingId?: string, canReuseBytes = false): Promise<FilePreviewResult> {
         const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(new URL(url).pathname)?.toLowerCase());
-        const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
-        const heldPreview = canReuseBytes ? findHeldPreview(url, requestedByteCount) : undefined;
+        const heldPreview = canReuseBytes ? findHeldPreview(url, chunkSize) : undefined;
         if (heldPreview != null) {
             signal.throwIfAborted();
             return await timeRead(0, (startTiming) => previewFileBytes(heldPreview.bytes, markdownSourceId, heldPreview.isComplete, this.toolConfigs, startTiming, encodingId));
@@ -68,7 +67,7 @@ export class Tool implements FilePreviewerInterface {
 
         heldPreviewsByURL.clear(); // Before the fetch, so a failed fetch leaves nothing out of date behind.
         const fetchStartedAt = performance.now();
-        const response = await fetch(encodeURI(url), { headers: { Range: `bytes=0-${String(requestedByteCount - 1)}` }, signal }); // Range ends are inclusive.
+        const response = await fetch(encodeURI(url), { headers: { Range: `bytes=0-${String(chunkSize - 1)}` }, signal }); // Range ends are inclusive.
         if (response.status === 416) {
             // An empty file has no bytes to send, so the server replies with 416 'Range Not Satisfiable'.
             holdPreview(url, new Uint8Array(0), true);
@@ -77,23 +76,22 @@ export class Tool implements FilePreviewerInterface {
 
         if (!response.ok) throw await buildFetchError(response, `Failed to fetch '${url}' file.`, 'dpuse-tool-file-previewer.Tool.previewFile');
 
-        const { fileBytes, isCutShort } = await readResponseBytes(response, requestedByteCount);
+        const { fileBytes, isCutShort } = await readResponseBytes(response, chunkSize);
         const fetchDuration = performance.now() - fetchStartedAt;
-        const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, requestedByteCount);
+        const isComplete = !isCutShort && determineIsComplete(response, fileBytes.length, chunkSize);
         holdPreview(url, fileBytes, isComplete);
         return await timeRead(fetchDuration, (startTiming) => previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, startTiming, encodingId));
     }
 
     // Reads the start of a file the browser already holds, such as one in its private file system. Its bytes are not held
     // for reuse, because reading them again from the blob is as quick.
-    async previewBlob(blob: Blob, name: string, signal: AbortSignal, chunkSize?: number, mimeType?: string, encodingId?: string): Promise<FilePreviewResult> {
+    async previewBlob(blob: Blob, name: string, signal: AbortSignal, chunkSize = DEFAULT_PREVIEW_CHUNK_SIZE, mimeType?: string, encodingId?: string): Promise<FilePreviewResult> {
         signal.throwIfAborted();
         const markdownSourceId = determineMarkdownSourceId(mimeType, extractExtensionFromPath(name)?.toLowerCase());
-        const requestedByteCount = chunkSize ?? DEFAULT_PREVIEW_CHUNK_SIZE;
         const readStartedAt = performance.now();
-        const fileBytes = new Uint8Array(await blob.slice(0, requestedByteCount).arrayBuffer());
+        const fileBytes = new Uint8Array(await blob.slice(0, chunkSize).arrayBuffer());
         signal.throwIfAborted(); // A blob read cannot be stopped part-way, so the signal is checked once it ends.
-        const isComplete = blob.size <= requestedByteCount;
+        const isComplete = blob.size <= chunkSize;
         return await timeRead(performance.now() - readStartedAt, (startTiming) =>
             previewFileBytes(fileBytes, markdownSourceId, isComplete, this.toolConfigs, startTiming, encodingId)
         );

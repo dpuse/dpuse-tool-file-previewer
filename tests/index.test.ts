@@ -78,6 +78,11 @@ const DEFAULT_RANGE = 'bytes=0-65535';
 
 const MARKDOWN_TEXT = '# Title\n\nSome words, and more words.\n';
 
+const BYTE_ORDER_MARK = '\u{FEFF}';
+const MIDDLE_DOT = '\u{B7}'; // How the preview shows a control character.
+const PER_MILLE_SIGN = '\u{2030}';
+const REPLACEMENT_CHARACTER = '\u{FFFD}';
+
 const PDF_BYTES = new TextEncoder().encode('%PDF-1.7\n');
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]);
 
@@ -752,7 +757,7 @@ describe('Tool', () => {
 
             const preview = await previewFile({ encodingId: 'utf-8' });
 
-            expect(preview.text).toBe('name,city\nH\u{FFFD}l\u{FFFD}ne,Orl\u{FFFD}ans');
+            expect(preview.text).toBe(`name,city\nH${REPLACEMENT_CHARACTER}l${REPLACEMENT_CHARACTER}ne,Orl${REPLACEMENT_CHARACTER}ans`);
             expect(preview.replacementCharacterCount).toBe(3);
         });
     });
@@ -763,7 +768,7 @@ describe('Tool', () => {
         it.each([
             ['JSON cut off part way through a line', '[\n  {"name": "Ada"},\n  {"name": "Gra', 'json'],
             ['JSON Lines cut off part way through a record', '{"name": "Ada"}\n{"name": "Grace"}\n{"name": "Kath', 'jsonl'],
-            ['JSON after a UTF-8 byte order mark', '\u{FEFF}{"name": "Ada"}\n', 'json'],
+            ['JSON after a UTF-8 byte order mark', `${BYTE_ORDER_MARK}{"name": "Ada"}\n`, 'json'],
             ['text that is neither JSON nor JSON Lines', '[Id],[Name]\n1,"Smith, J"\n', 'dtv']
         ])('reads %s as %s', async (_description, text, dataFormatId) => {
             stubFetchBytes(text);
@@ -873,7 +878,7 @@ describe('Tool', () => {
 
             const preview = await previewFile();
 
-            expect(preview.text).toBe('\u{2030}PNG\r\n\u{B7}\n\u{B7}\u{B7}\u{B7}\rIHDR'); // 0x89 is '‰' in Windows-1252.
+            expect(preview.text).toBe(`${PER_MILLE_SIGN}PNG\r\n${MIDDLE_DOT}\n${MIDDLE_DOT.repeat(3)}\rIHDR`); // 0x89 is '‰' in Windows-1252.
         });
 
         it('shows the delete and C1 control characters as dots, and keeps tabs', async () => {
@@ -881,7 +886,7 @@ describe('Tool', () => {
 
             const preview = await previewFile();
 
-            expect(preview.text).toBe('PAR1\t\u{B7}\u{B7}\u{B7}A');
+            expect(preview.text).toBe(`PAR1\t${MIDDLE_DOT.repeat(3)}A`);
         });
 
         it('keeps every byte of a binary file cut short, as it has no lines', async () => {
@@ -1060,12 +1065,12 @@ function buildDetection(encoding: string, confidence: number): ReturnType<typeof
     return { confidence, encoding, language: null, mimeType: null };
 }
 
-function previewBlob({ blob, chunkSize, encodingId, mimeType, name = 'people.csv', signal }: BlobPreviewArguments): Promise<FilePreviewResult> {
-    return new Tool(TOOL_CONFIGS).previewBlob(blob, name, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId);
+function previewBlob({ blob, chunkSize, encodingId, mimeType, name = 'people.csv', signal = new AbortController().signal }: BlobPreviewArguments): Promise<FilePreviewResult> {
+    return new Tool(TOOL_CONFIGS).previewBlob(blob, name, signal, chunkSize, mimeType, encodingId);
 }
 
-function previewFile({ canReuseBytes, chunkSize, encodingId, mimeType, signal, url }: PreviewArguments = {}): Promise<FilePreviewResult> {
-    return new Tool(TOOL_CONFIGS).previewFile(url ?? CSV_URL, signal ?? new AbortController().signal, chunkSize, mimeType, encodingId, canReuseBytes);
+function previewFile({ canReuseBytes, chunkSize, encodingId, mimeType, signal = new AbortController().signal, url = CSV_URL }: PreviewArguments = {}): Promise<FilePreviewResult> {
+    return new Tool(TOOL_CONFIGS).previewFile(url, signal, chunkSize, mimeType, encodingId, canReuseBytes);
 }
 
 // Answers as the file store does for the start of a larger file: a partial range of a whole file 100 bytes longer. A

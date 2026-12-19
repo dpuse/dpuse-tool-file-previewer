@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 // ── Local Framework
 import { isLikelyJSONFormat, isLikelyJSONLinesFormat } from '@/jsonDetection';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const BYTE_ORDER_MARK = '\u{FEFF}';
+
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('isLikelyJSONFormat', () => {
@@ -26,7 +30,7 @@ describe('isLikelyJSONFormat', () => {
         ['minified JSON cut off inside a number', '[{"age":36},{"age":4'],
         ['minified JSON cut off inside an exponent', '[{"distance":3e8},{"distance":1e'],
         ['minified JSON cut off inside a literal', '[{"isActive":true},{"isActive":fal'],
-        ['a byte order mark', '\u{FEFF}{"name": "Ada"}\n']
+        ['a byte order mark', `${BYTE_ORDER_MARK}{"name": "Ada"}\n`]
     ])('recognises JSON: %s', (_description, text) => {
         expect(isLikelyJSONFormat(text)).toBe(true);
     });
